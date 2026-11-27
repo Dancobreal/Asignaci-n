@@ -79,23 +79,69 @@
     return 'lote-' + slug(ejecutivo);
   }
 
-  var USUARIOS_GHL = ['ALDO c', 'ALEJANDRO C', 'BRANDON C', 'CALEB c', 'COBREAL C', 'DAN Cruz', 'DANIEL C',
-    'DAYAN C', 'DIEGO C', 'EMILIANO c', 'ERIKA FLORES', 'ERIKA FRAGA', 'FERNANDA ALVAREZ',
-    'FERNANDA GISELLE', 'GRISELDA C', 'JAIR c', 'MAYRA C', 'MICH c', 'NICK C', 'PCAZ c', 'SONNY C',
-    'REBECA C', 'VALERIA C', 'SARAH c'];
+  // GHL resuelve el dueño por el CORREO del usuario, no por el nombre.
+  var USUARIOS = [
+    { nombre: 'DAYAN', email: 'dayanhighlevel@corporativocobreal.com' },
+    { nombre: 'ERIKA FRAGA', email: 'erikafragahighlevel@corporativocobreal.com' },
+    { nombre: 'REBECA', email: 'rebecahighlevel@corporativocobreal.com' },
+    { nombre: 'ERIKA FLORES', email: 'erikafloreshighlevel@corporativocobreal.com' },
+    { nombre: 'ALEJANDRO', email: 'alejandrohighlevel@corporativocobreal.com' },
+    { nombre: 'DANIEL', email: 'danielhighlevel@corporativocobreal.com' },
+    { nombre: 'MAYRA', email: 'mayrahighlevel@corporativocobreal.com' },
+    { nombre: 'DIEGO', email: 'diegohighlevel@corporativocobreal.com' },
+    { nombre: 'VALERIA', email: 'valeriahighlevel@corporativocobreal.com' },
+    { nombre: 'GRISELDA', email: 'griseldahighlevel@corporativocobreal.com' },
+    { nombre: 'BRANDON', email: 'brandonhighlevel@corporativocobreal.com' },
+    { nombre: 'NICK', email: 'nickhighlevel@corporativocobreal.com' },
+    { nombre: 'SONNY', email: 'sonnyhighlevel@corporativocobreal.com' },
+    { nombre: 'ALDO', email: 'aldohighlevel@corporativocobreal.com' },
+    { nombre: 'JAIR', email: 'jairhighlevel@corporativocobreal.com' },
+    { nombre: 'FERNANDA ALVAREZ', email: 'fernandaalvarezhighlevel@corporativocobreal.com' },
+    { nombre: 'PCAZ', email: 'pcazhighlevel@corporativocobreal.com' },
+    { nombre: 'EMILIANO', email: 'emilianohighlevel@corporativocobreal.com' },
+    { nombre: 'CALEB', email: 'calebhighlevel@corporativocobreal.com' },
+    { nombre: 'MICH', email: 'michhighlevel@corporativocobreal.com' },
+    { nombre: 'COBREAL', email: 'cobrealhighlevel@corporativocobreal.com' },
+    { nombre: 'FERNANDA GISELLE', email: 'fernandagisellehighlevel@corporativocobreal.com' },
+    { nombre: 'SARAH', email: 'sarahighlevel@corporativocobreal.com' },
+    { nombre: 'DAN', email: 'danhighlevel@corporativocobreal.com' },
+    { nombre: 'VALERIA MAYA', email: 'valeriamayahighlevel@corporativocobreal.com' },
+    { nombre: 'RAUL ALEJANDRO', email: 'raulalejandrohighlevel@corporativocobreal.com' }
+  ];
 
-  // "ALEJANDRO" -> "ALEJANDRO C", "ERIKA FLORES" -> "ERIKA FLORES"
-  function resolverUsuario(ejecutivo, usuarios) {
-    var e = slug(ejecutivo);
-    if (!e) return '';
-    var lista = (usuarios && usuarios.length) ? usuarios : USUARIOS_GHL;
-    var m = lista.filter(function (u) { return slug(u) === e; })[0];
-    if (m) return m;
-    m = lista.filter(function (u) { return slug(u) === e + '-c'; })[0];
-    if (m) return m;
-    var pref = lista.filter(function (u) { return slug(u).indexOf(e) === 0; });
-    if (pref.length === 1) return pref[0];
-    return norm(ejecutivo);
+  var USUARIOS_GHL = USUARIOS.map(function (u) { return u.email; });
+
+  function usuarioPorNombre(nombre) {
+    var e = slug(nombre);
+    if (!e) return null;
+    if (e.length > 2 && e.slice(-2) === '-c') e = e.slice(0, -2);
+    return USUARIOS.filter(function (u) { return slug(u.nombre) === e; })[0] || null;
+  }
+
+  // acepta nombre ("ALDO c"), nombre suelto ("ALDO") o correo, y devuelve correo
+  function emailUsuario(valor) {
+    var v = norm(valor);
+    if (!v) return '';
+    if (v.indexOf('@') !== -1) {
+      var exacto = USUARIOS.filter(function (u) { return u.email.toLowerCase() === v.toLowerCase(); })[0];
+      return exacto ? exacto.email : v;
+    }
+    var u = usuarioPorNombre(v);
+    return u ? u.email : v;
+  }
+
+  function nombreUsuario(valor) {
+    var v = norm(valor);
+    if (!v) return '';
+    if (v.indexOf('@') === -1) return v;
+    var m = USUARIOS.filter(function (u) { return u.email.toLowerCase() === v.toLowerCase(); })[0];
+    return m ? m.nombre : v;
+  }
+
+  // "ALEJANDRO" -> "alejandrohighlevel@corporativocobreal.com"
+  function resolverUsuario(ejecutivo) {
+    var u = usuarioPorNombre(ejecutivo);
+    return u ? u.email : norm(ejecutivo);
   }
 
   function asignadoA(ejecutivo) {
@@ -108,8 +154,10 @@
     'Nombre del Teléfono asignado', 'Numero de Teléfono asignado de Cobreal',
     'Teléfono Alterno', 'Teléfono de Casa', 'Assigned To'];
 
-  const H_OPORTUNIDAD = ['ID de contacto', 'correo electrónico', 'teléfono', 'Nombre de la oportunidad',
-    'secuencia', 'fase', 'estado', 'Valor del cliente potencial', 'asignado', 'etiquetas', 'ContratoCR',
+  // Encabezados con el nombre EXACTO que usa el importador de GHL, para que
+  // las columnas se asignen solas al subir el archivo.
+  const H_OPORTUNIDAD = ['Contact Id', 'Email', 'Phone', 'Opportunity Name',
+    'Pipeline', 'Stage', 'Status', 'Opportunity Value', 'Opportunity Owner', 'Tags', 'ContratoCR',
     'AcreedorCR', 'Ejecutivo Asignado CR', 'Estatus WhatsApp CR', 'Tipo de Línea CR', 'Estatus Cobranza CR',
     'Sub Estatus CR', 'Estrategia CR', 'Descuento Estrategia CR', 'Ahorro por Estrategia CR',
     'Pagos Acordados CR', 'Importe por Pago CR', 'Codigo de barras de oxxo',
@@ -152,16 +200,16 @@
     const bal = Number(c.total_balance || 0);
     const est = Number(c.ESTRATEGIA || 0);
     return {
-      'ID de contacto': contactId || '',
-      'correo electrónico': norm(c.email),
-      'teléfono': tel(c.phone),
-      'Nombre de la oportunidad': norm(c.name) + ' - Cuenta ' + norm(c.account_number),
-      'secuencia': PIPELINE,
-      'fase': o.fase || ETAPA,
-      'estado': 'open',
-      'Valor del cliente potencial': num(bal),
-      'asignado': o.dueño != null ? o.dueño : asignadoA(c.EJECUTIVO),
-      'etiquetas': o.tags != null ? o.tags : tagLote(c.EJECUTIVO),
+      'Contact Id': contactId || '',
+      'Email': norm(c.email),
+      'Phone': tel(c.phone),
+      'Opportunity Name': norm(c.name) + ' - Cuenta ' + norm(c.account_number),
+      'Pipeline': PIPELINE,
+      'Stage': o.fase || ETAPA,
+      'Status': 'open',
+      'Opportunity Value': num(bal),
+      'Opportunity Owner': o.dueño != null ? o.dueño : asignadoA(c.EJECUTIVO),
+      'Tags': o.tags != null ? o.tags : tagLote(c.EJECUTIVO),
       'ContratoCR': ref,
       'AcreedorCR': ACREEDOR,
       'Ejecutivo Asignado CR': o.ejecutivo || norm(c.EJECUTIVO),
@@ -335,10 +383,10 @@
   }
 
   const API = {
-    PIPELINE, ETAPA, ACREEDOR, TZ, DISPOSITIVO_TEL, USUARIOS_GHL,
+    PIPELINE, ETAPA, ACREEDOR, TZ, DISPOSITIVO_TEL, USUARIOS, USUARIOS_GHL,
     H_CONTACTO, H_OPORTUNIDAD,
     norm, txt, tel, num, fechaISO, slug, digitoLuhn, codigoOXXO, parentesco, tagLote, asignadoA,
-    resolverUsuario, normalizarFilas, campo, tiene,
+    resolverUsuario, usuarioPorNombre, emailUsuario, nombreUsuario, normalizarFilas, campo, tiene,
     construirContacto, construirOportunidad,
     detectar, esCobreal, esBaseCRM, esGHLContactos, esGHLOportunidades,
     aCSV, parsearCSV, parsearTSV, objetosDesdeTabla

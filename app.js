@@ -6,11 +6,6 @@
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
 
-  var USUARIOS_BASE = ['ALDO c', 'ALEJANDRO C', 'BRANDON C', 'CALEB c', 'COBREAL C', 'DAN Cruz', 'DANIEL C',
-    'DAYAN C', 'DIEGO C', 'EMILIANO c', 'ERIKA FLORES', 'ERIKA FRAGA', 'FERNANDA ALVAREZ',
-    'FERNANDA GISELLE', 'GRISELDA C', 'JAIR c', 'MAYRA C', 'MICH c', 'NICK C', 'PCAZ c', 'SONNY C',
-    'REBECA C', 'VALERIA C', 'SARAH c'];
-
   var ETAPAS = ['Nueva Asignación', 'En negociación Promesa de Pago'];
 
   var LS = 'cobreal.cruce.v1';
@@ -26,7 +21,7 @@
     seleccion: new Set(),
     abierta: null,
     verTodas: false,
-    usuarios: USUARIOS_BASE.slice(),
+    usuarios: M.USUARIOS_GHL.slice(),
     overrides: {},
     pegarTipo: null
   };
@@ -142,8 +137,8 @@
 
     if (slot === 'ghl_oportunidades') {
       normalizadas.forEach(function (f) {
-        var u = M.norm(f.asignado);
-        if (u && state.usuarios.indexOf(u) === -1) state.usuarios.push(u);
+        var u = M.emailUsuario(M.campo(f, ['Opportunity Owner', 'asignado', 'Propietario de la oportunidad', 'Owner']));
+        if (u && u.indexOf('@') !== -1 && state.usuarios.indexOf(u) === -1) state.usuarios.push(u);
       });
       llenarUsuarios();
     }
@@ -288,8 +283,7 @@
         repeticiones: repeticiones,
         alertas: [],
         incluir: true,
-        dueño: contacto ? M.norm(contacto['Assigned To']) || M.resolverUsuario(c.EJECUTIVO, state.usuarios)
-          : M.resolverUsuario(c.EJECUTIVO, state.usuarios),
+        dueño: (contacto ? M.emailUsuario(contacto['Assigned To']) : '') || M.resolverUsuario(c.EJECUTIVO),
         etapa: opp ? M.norm(opp.fase) || M.ETAPA : M.ETAPA,
         tags: M.tagLote(c.EJECUTIVO),
         pagos: opp ? M.num(opp['Pagos Acordados CR']) || 1 : 1
@@ -324,7 +318,9 @@
     if (f.repeticiones > 0) a.push({ n: 'error', t: 'La cuenta aparece más de una vez en el archivo de Cobreal.' });
     if (idx.duplicados.has(f.cuenta)) a.push({ n: 'aviso', t: 'La cuenta está repetida en el archivo de contactos de GHL.' });
     if (!f.dueño) a.push({ n: 'aviso', t: 'Sin ejecutivo asignado: la oportunidad quedará sin dueño.' });
-    else if (state.usuarios.indexOf(f.dueño) === -1) a.push({ n: 'aviso', t: 'El ejecutivo "' + f.dueño + '" no está en la lista de usuarios de GHL.' });
+    else if (f.dueño.indexOf('@') === -1 || state.usuarios.indexOf(f.dueño) === -1) {
+      a.push({ n: 'aviso', t: 'El ejecutivo "' + M.nombreUsuario(f.dueño) + '" no tiene correo de usuario GHL: asígnalo antes de exportar.' });
+    }
     if (f.contacto && M.norm(f.contacto.Email) && M.norm(f.contacto.Email).toLowerCase() !== f.email.toLowerCase()) {
       a.push({ n: 'aviso', t: 'GHL tiene otro correo (' + M.norm(f.contacto.Email) + ').' });
     }
@@ -354,25 +350,29 @@
   /* ---------------------------------------------------------------- render tabla */
   var opcionesUsuarioHTML = '';
 
+  function ordenarUsuarios(lista) {
+    return lista.slice().sort(function (a, b) {
+      return M.nombreUsuario(a).localeCompare(M.nombreUsuario(b), 'es');
+    });
+  }
+
   function llenarUsuarios() {
-    var lista = state.usuarios.slice().sort(function (a, b) { return a.localeCompare(b, 'es'); });
-    opcionesUsuarioHTML = lista.map(function (u) {
-      return '<option value="' + esc(u) + '">' + esc(u) + '</option>';
-    }).join('');
+    var lista = ordenarUsuarios(state.usuarios);
 
     var sel = $('#selUsuario');
     sel.innerHTML = '<option value="">Asignar a…</option>' + lista.map(function (u) {
-      return '<option value="' + esc(u) + '">' + esc(u) + '</option>';
+      return '<option value="' + esc(u) + '">' + esc(M.nombreUsuario(u)) + '</option>';
     }).join('');
   }
 
   function opcionesUsuario(seleccionado) {
-    var lista = state.usuarios.slice().sort(function (a, b) { return a.localeCompare(b, 'es'); });
+    var lista = ordenarUsuarios(state.usuarios);
     var existe = seleccionado && lista.indexOf(seleccionado) !== -1;
     var html = existe ? '' : '<option value="' + esc(seleccionado || '') + '" selected>' +
-      esc(seleccionado || '— sin dueño —') + '</option>';
+      esc(M.nombreUsuario(seleccionado) || '— sin dueño —') + '</option>';
     return html + lista.map(function (u) {
-      return '<option value="' + esc(u) + '"' + (u === seleccionado ? ' selected' : '') + '>' + esc(u) + '</option>';
+      return '<option value="' + esc(u) + '"' + (u === seleccionado ? ' selected' : '') + '>' +
+        esc(M.nombreUsuario(u)) + '</option>';
     }).join('');
   }
 
@@ -514,14 +514,7 @@
   function campoEditable(k, id, valor, tipo, extra) {
     var control;
     if (tipo === 'usuarios') {
-      var opts = '<option value="">— sin dueño —</option>';
-      state.usuarios.slice().sort(function (a, b) { return a.localeCompare(b, 'es'); }).forEach(function (u) {
-        opts += '<option value="' + esc(u) + '"' + (u === valor ? ' selected' : '') + '>' + esc(u) + '</option>';
-      });
-      if (valor && state.usuarios.indexOf(valor) === -1) {
-        opts = '<option value="' + esc(valor) + '" selected>' + esc(valor) + '</option>' + opts;
-      }
-      control = '<select data-editar="' + id + '" data-campo="dueño">' + opts + '</select>';
+      control = '<select data-editar="' + id + '" data-campo="dueño">' + opcionesUsuario(valor) + '</select>';
     } else if (tipo === 'etapas') {
       control = '<select data-editar="' + id + '" data-campo="etapa">' + ETAPAS.map(function (e) {
         return '<option value="' + esc(e) + '"' + (e === valor ? ' selected' : '') + '>' + esc(e) + '</option>';
@@ -649,7 +642,7 @@
     var o = M.construirOportunidad(f.c, f.contacto ? M.norm(f.contacto['Contact Id']) : '', {
       dueño: f.dueño, tags: f.tags, etapa: f.etapa, pagos: f.pagos, ejecutivo: M.norm(f.c.EJECUTIVO)
     });
-    if (f.opp && M.norm(f.opp['ID de oportunidad'])) o['ID de oportunidad'] = M.norm(f.opp['ID de oportunidad']);
+    if (f.opp && M.norm(f.opp['ID de oportunidad'])) o['Opportunity Id'] = M.norm(f.opp['ID de oportunidad']);
     return o;
   }
 
@@ -696,7 +689,7 @@
     } else if (tipo === 'opp_act') {
       if (!act.length) { toast('No hay oportunidades que actualizar.'); return; }
       descargar('GHL_oportunidades_actualizar_' + sello() + '.csv',
-        M.aCSV(act.map(oppCSV), ['ID de oportunidad'].concat(M.H_OPORTUNIDAD)));
+        M.aCSV(act.map(oppCSV), ['Opportunity Id'].concat(M.H_OPORTUNIDAD)));
     }
   }
 
@@ -719,7 +712,8 @@
       : '';
 
     $('#notaCon').innerHTML = notaDueno + nuevos.length + ' se crean · ' + act.length + ' se actualizan con su Contact Id.';
-    $('#notaOpp').innerHTML = notaDueno + nuevos.length + ' nuevas · ' + act.length + ' actualizan con su ID de oportunidad.';
+    $('#notaOpp').innerHTML = notaDueno + nuevos.length + ' nuevas · ' + act.length + ' actualizan con su ID de oportunidad.' +
+      '<br><span style="color:#64748b">En el importador, la columna <b>Opportunity Owner</b> va al campo homónimo.</span>';
 
     var conError = incl.filter(function (f) { return errores(f).length; });
     var panel = $('#panelAlertas');
@@ -828,7 +822,7 @@
         : filasVisibles();
       if (!objetivo.length) { toast('No hay filas para asignar.'); return; }
       objetivo.forEach(function (f) { aplicarCambio(f.id, 'dueño', u); });
-      toast(objetivo.length + ' filas asignadas a ' + u + '.');
+      toast(objetivo.length + ' filas asignadas a ' + M.nombreUsuario(u) + ' (' + u + ').');
       renderTabla();
       if (state.abierta !== null) renderDrawer(state.abierta);
     });

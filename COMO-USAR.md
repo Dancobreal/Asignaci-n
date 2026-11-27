@@ -40,7 +40,8 @@ saldo, capital, referencia, DPD, correo y `PU`. La app la convierte sola:
 - `PU` (pago único) se manda como **Descuento Estrategia CR** y el **Ahorro** se calcula como `saldo − PU`.
   En la base de prueba `PU` es siempre el 42 % del capital.
 - El **código OXXO** se genera con `55 + REFERENCIA + dígito verificador`.
-- El **dueño** se resuelve al usuario de GHL (`ALEJANDRO` → `ALEJANDRO C`).
+- El **dueño** se resuelve al **correo del usuario** de GHL (`ALEJANDRO` → `alejandrohighlevel@corporativocobreal.com`),
+  porque GHL identifica al *Opportunity Owner* por correo, no por nombre. La tabla de los 26 usuarios está en `map.js`.
 - No trae teléfono, CURP ni dirección: el contacto se crea con **nombre, correo y cuenta**, y la app
   no lo marca como error.
 
