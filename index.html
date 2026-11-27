@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cobreal · Cruce de datos con GoHighLevel</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="top">
+  <div class="brand">
+    <div class="logo">C</div>
+    <div>
+      <h1>Cobreal · Cruce de datos</h1>
+      <p>Contactos y oportunidades hacia GoHighLevel</p>
+    </div>
+  </div>
+  <nav class="steps" id="pasos">
+    <div class="step activo" data-step="1"><span>1</span> Cargar</div>
+    <div class="step" data-step="2"><span>2</span> Cruzar y asignar</div>
+    <div class="step" data-step="3"><span>3</span> Exportar</div>
+  </nav>
+</header>
+
+<main>
+
+  <!-- ============================================================ PASO 1 -->
+  <section class="paso activo" id="paso1">
+    <h2 class="titulo">Carga los archivos</h2>
+    <p class="sub">Arrastra los archivos o haz clic para buscarlos. Todo se procesa en tu computadora: nada se sube a internet.</p>
+
+    <div class="carga-grid">
+
+      <article class="card" data-tipo="cobreal">
+        <header>
+          <div>
+            <h3>1 · Datos de Cobreal o Base CRM</h3>
+            <p class="pista">Export de contratos o base de 9 columnas (.xlsx o .csv)</p>
+          </div>
+          <span class="num" id="num-cobreal">pendiente</span>
+        </header>
+        <div class="drop" id="drop-cobreal">
+          <strong>Arrastra el archivo aquí</strong>
+          <em>o haz clic para elegirlo</em>
+        </div>
+        <input type="file" id="file-cobreal" accept=".xlsx,.csv,.txt" hidden>
+        <div class="fila" id="estado-cobreal">Sin cargar.</div>
+        <button class="vinculo" data-pegar="cobreal">o pegar desde Excel</button>
+      </article>
+
+      <article class="card" data-tipo="ghl_contactos">
+        <header>
+          <div>
+            <h3>2 · Contactos de GHL</h3>
+            <p class="pista">Opcional · para no duplicar</p>
+          </div>
+          <span class="num" id="num-ghl_contactos">pendiente</span>
+        </header>
+        <div class="drop" id="drop-ghl_contactos">
+          <strong>Arrastra el archivo aquí</strong>
+          <em>o haz clic para elegirlo</em>
+        </div>
+        <input type="file" id="file-ghl_contactos" accept=".xlsx,.csv,.txt" hidden>
+        <div class="fila" id="estado-ghl_contactos">Sin cargar.</div>
+        <button class="vinculo" data-pegar="ghl_contactos">o pegar desde Excel</button>
+      </article>
+
+      <article class="card" data-tipo="ghl_oportunidades">
+        <header>
+          <div>
+            <h3>3 · Oportunidades de GHL</h3>
+            <p class="pista">Opcional · para comparar cambios</p>
+          </div>
+          <span class="num" id="num-ghl_oportunidades">pendiente</span>
+        </header>
+        <div class="drop" id="drop-ghl_oportunidades">
+          <strong>Arrastra el archivo aquí</strong>
+          <em>o haz clic para elegirlo</em>
+        </div>
+        <input type="file" id="file-ghl_oportunidades" accept=".xlsx,.csv,.txt" hidden>
+        <div class="fila" id="estado-ghl_oportunidades">Sin cargar.</div>
+        <button class="vinculo" data-pegar="ghl_oportunidades">o pegar desde Excel</button>
+      </article>
+
+    </div>
+
+    <div class="aviso info" id="avisoDeteccion">
+      <span>ⓘ</span>
+      <div>Empieza por el archivo de Cobreal. Los de GHL son opcionales pero conviene cargarlos: con ellos la herramienta sabe qué ya existe y qué cambió.</div>
+    </div>
+
+    <div class="acciones">
+      <button class="btn primary" id="btnIrCruce" disabled>Ver el cruce →</button>
+      <button class="btn ghost" id="btnLimpiar">Limpiar todo</button>
+    </div>
+  </section>
+
+  <!-- ============================================================ PASO 2 -->
+  <section class="paso" id="paso2">
+    <div class="aviso warn" id="avisoCruce" style="display:none;margin-bottom:12px"></div>
+    <div class="toolbar">
+      <div class="buscador">
+        <input type="search" id="buscar" placeholder="Buscar por nombre, cuenta, teléfono o correo…">
+      </div>
+      <div class="chips" id="chips">
+        <button class="chip on" data-filtro="todos">Todos <b id="cnt-todos">0</b></button>
+        <button class="chip" data-filtro="nuevo">Nuevos <b id="cnt-nuevo">0</b></button>
+        <button class="chip" data-filtro="actualizar">Ya existen <b id="cnt-actualizar">0</b></button>
+        <button class="chip" data-filtro="alerta">Con alerta <b id="cnt-alerta">0</b></button>
+      </div>
+      <div class="sep"></div>
+      <select class="ctl" id="filtroEjecutivo"><option value="">Todos los ejecutivos</option></select>
+      <div class="sep"></div>
+      <select class="ctl" id="selUsuario"><option value="">Asignar a…</option></select>
+      <button class="btn sm" id="btnAsignar">Aplicar a selección</button>
+    </div>
+
+    <div class="tabla-wrap">
+      <table id="tabla">
+        <thead>
+          <tr>
+            <th class="centro" style="width:34px"><input type="checkbox" id="checkTodos"></th>
+            <th style="width:104px">Estado</th>
+            <th style="width:86px">Cuenta</th>
+            <th>Contacto</th>
+            <th style="width:130px">Teléfono</th>
+            <th style="width:190px">Correo</th>
+            <th style="width:180px">Ejecutivo en GHL</th>
+            <th class="num" style="width:96px">Saldo</th>
+            <th class="num" style="width:56px">DPD</th>
+            <th class="centro" style="width:44px">!</th>
+          </tr>
+        </thead>
+        <tbody id="cuerpo"></tbody>
+      </table>
+    </div>
+
+    <div class="barra">
+      <span class="dato"><b id="contSeleccion">0</b> seleccionados</span>
+      <span class="dato"><b id="contIncluidos">0</b> se van a exportar</span>
+      <span class="dato" id="contAlertas">Sin alertas</span>
+      <span class="der">
+        <button class="btn ghost" id="btnVolver1">← Cargar otros archivos</button>
+        <button class="btn primary" id="btnExportar">Continuar a exportar →</button>
+      </span>
+    </div>
+  </section>
+
+  <!-- ============================================================ PASO 3 -->
+  <section class="paso" id="paso3">
+    <h2 class="titulo">Exportar</h2>
+    <p class="sub">Descarga los archivos y súbelos a GHL en este orden: primero contactos, después oportunidades.</p>
+
+    <div class="grid-resumen">
+      <div class="kpi"><div class="n" id="kpiConNuevos">0</div><div class="l">Contactos nuevos</div></div>
+      <div class="kpi"><div class="n" id="kpiConAct">0</div><div class="l">Contactos a completar</div></div>
+      <div class="kpi"><div class="n" id="kpiOppNuevas">0</div><div class="l">Oportunidades nuevas</div></div>
+      <div class="kpi"><div class="n" id="kpiOppAct">0</div><div class="l">Oportunidades a actualizar</div></div>
+      <div class="kpi"><div class="n" id="kpiAlertas">0</div><div class="l">Filas con alerta</div></div>
+    </div>
+
+    <div class="export-grid">
+      <div class="export-card">
+        <h3>Contactos</h3>
+        <p>Un archivo para crear y otro para actualizar. Si el contacto ya existe, se envía con su identificador.</p>
+        <button class="btn primary" id="btnDescConNuevos">Descargar contactos nuevos</button>
+        <button class="btn" id="btnDescConAct">Descargar contactos a completar</button>
+        <div class="nota" id="notaCon"></div>
+      </div>
+      <div class="export-card">
+        <h3>Oportunidades</h3>
+        <p>Van después de los contactos. Cada oportunidad se liga por el correo electrónico del contacto.</p>
+        <button class="btn primary" id="btnDescOppNuevas">Descargar oportunidades nuevas</button>
+        <button class="btn" id="btnDescOppAct">Descargar oportunidades a actualizar</button>
+        <div class="nota" id="notaOpp"></div>
+      </div>
+    </div>
+
+    <div class="lista-alertas" id="panelAlertas">
+      <div class="head" id="panelAlertasTitulo">Filas con alerta</div>
+      <ul id="listaAlertas"></ul>
+    </div>
+
+    <div class="acciones">
+      <button class="btn ghost" id="btnVolver2">← Volver al cruce</button>
+    </div>
+  </section>
+
+</main>
+
+<!-- ============================================================ DRAWER -->
+<aside class="drawer" id="drawer">
+  <div class="drawer-head">
+    <div>
+      <h3 id="drawerTitulo">Contacto</h3>
+      <p id="drawerSub"></p>
+    </div>
+    <button id="btnCerrarDrawer" title="Cerrar">✕</button>
+  </div>
+  <div class="drawer-body" id="drawerBody"></div>
+</aside>
+
+<!-- ============================================================ MODAL PEGAR -->
+<div class="modal" id="modalPegar">
+  <div class="modal-caja">
+    <header>
+      <h3 id="pegarTitulo">Pegar datos desde Excel</h3>
+      <p>Abre el archivo, selecciona todo (Ctrl+E), copia (Ctrl+C) y pega aquí (Ctrl+V). La primera fila deben ser los encabezados.</p>
+    </header>
+    <textarea id="textoPegar" placeholder="Pega aquí…"></textarea>
+    <footer>
+      <button class="btn ghost" id="btnPegarCancelar">Cancelar</button>
+      <button class="btn primary" id="btnPegarOk">Cargar datos</button>
+    </footer>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script src="xlsx-read.js"></script>
+<script src="map.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
